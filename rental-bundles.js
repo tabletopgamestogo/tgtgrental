@@ -9,34 +9,11 @@
   const CATEGORY_COLORS = BoardGamesData.CATEGORY_COLORS;
   const PKG = RentalBundlesData;
 
-  // Games solely owned by Arce — not part of TGTG's own rentable stock, so
-  // they're shown greyed out and un-tickable rather than left off the list
-  // entirely (clients can still see what the bundle would normally include).
-  // Kept here rather than as a field on board-games-data.js's catalog entries
-  // since that file is resynced from the source sheet independently.
-  const UNAVAILABLE_GAMES = new Set([
-    "Azul (Mini)",
-    "Batam",
-    "Cover Your Assets",
-    "Dixit: Disney Edition",
-    "Get Bit",
-    "GokYeSa: The Flying Artist",
-    "Hanabi",
-    "Harmonies",
-    "Magical Athlete",
-    "Monopoly: Animal Crossing-New Horizons",
-    "Monopoly: Game of Thrones Edition",
-    "Munchkin Harry Potter",
-    "Orapa Mine",
-    "Saboteur",
-    "Scout",
-    "Sea Salt and Paper",
-    "Splendor + The Sun Never Sets",
-    "Taco Cat Goat Cheese Pizza",
-    "The Crew: Quest for Planet Nine",
-    "Trio",
-    "Uno: Show 'Em No Mercy",
-  ]);
+  // Arce-owned games (owner "Arce" in board-games-data.js) aren't ours to rent
+  // out, so they're hidden from the bundles entirely: dropped from every game
+  // list, kit and note, a ready-made kit whose Main is one of them is dropped,
+  // and a bundle left with no available Main is hidden altogether.
+  function isUnavailableGame(game) { return !!game && game.owner === "Arce"; }
 
   const DURATION_COLORS = {
     Light: { bg: "#4FB477", fg: "#12241A" },
@@ -161,6 +138,10 @@
     "selfish dungeon": ["Selfish: Dungeon Edition"],
     "selfish": ["Selfish: Dungeon Edition"],
     "taco cat…": ["Taco Cat Goat Cheese Pizza"],
+    "the crew": ["The Crew: Quest for Planet Nine"],
+    "uno no mercy": ["Uno: Show 'Em No Mercy"],
+    "gokyesa": ["GokYeSa: The Flying Artist"],
+    "sea salt": ["Sea Salt and Paper"],
     "spirit island (optional heavy — island spirits vs invaders)": ["Spirit Island"],
     "spirit island (optional heavy — defend the land)": ["Spirit Island"],
     "spirit island (dreamweaver co-op / spirit power fantasy)": ["Spirit Island"],
@@ -187,6 +168,56 @@
     return null;
   }
 
+  function isUnavailableLabel(label) { return isUnavailableGame(resolveGame(label)); }
+  function availableLabels(list) { return (list || []).filter((l) => !isUnavailableLabel(l)); }
+  // Also/Avoid lines are free text ("Cascadia / Harmonies"), so an entry that
+  // names an unavailable game anywhere is dropped too.
+  function availableText(list) { return availableLabels(list).filter((l) => !mentionsUnavailable(l)); }
+
+  // Names a free-text note might use for an unavailable game: its full name,
+  // the name without a trailing "(...)" or ": subtitle", and any alias that
+  // points at it. A short form is skipped when an available game's name also
+  // starts with it ("Dixit" would otherwise catch Dixit + Quest Expansion).
+  const UNAVAILABLE_NEEDLES = (function () {
+    const available = BOARD_GAMES.filter((g) => !isUnavailableGame(g)).map((g) => g.name.toLowerCase());
+    const needles = new Set();
+    BOARD_GAMES.filter(isUnavailableGame).forEach((g) => {
+      const full = g.name.toLowerCase().trim();
+      needles.add(full);
+      [stripAnnotations(full), full.split(":")[0].trim()].forEach((short) => {
+        if (short && !available.some((n) => n.startsWith(short))) needles.add(short);
+      });
+    });
+    Object.keys(ALIASES).forEach((k) => {
+      if (isUnavailableGame(CATALOG_BY_NAME[ALIASES[k][0].toLowerCase()])) needles.add(stripAnnotations(k));
+    });
+    const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return [...needles].map((n) => new RegExp("(^|\\W)" + escapeRe(n) + "(?!\\w)", "i"));
+  })();
+  function mentionsUnavailable(text) { return UNAVAILABLE_NEEDLES.some((re) => re.test(text)); }
+
+  // The bundle as clients should see it: unavailable games, the kits built
+  // around them and notes that name them are gone. Returns null when the
+  // bundle has Mains but none of them are available, so it isn't shown.
+  function visibleBundle(pkg) {
+    if (!pkg) return null;
+    const mains = availableLabels(pkg.mains);
+    if (pkg.mains && pkg.mains.length && !mains.length) return null;
+    return Object.assign({}, pkg, {
+      mains,
+      lights: availableLabels(pkg.lights),
+      alsoMains: availableText(pkg.alsoMains),
+      alsoLights: availableText(pkg.alsoLights),
+      avoid: availableText(pkg.avoid),
+      notes: (pkg.notes || []).filter((n) => !mentionsUnavailable(n)),
+      kits: (pkg.kits || [])
+        .filter((k) => !isUnavailableLabel(k.main))
+        .map((k) => Object.assign({}, k, { lights: availableLabels(k.lights) })),
+      addon: visibleBundle(pkg.addon),
+    });
+  }
+  function visibleBundles(list) { return (list || []).map(visibleBundle).filter(Boolean); }
+
   // ---------- small helpers ----------
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const slug = (s) => String(s).replace(/[^\w]+/g, "_");
@@ -205,14 +236,6 @@
       // invisible to all three: it never counted, never got swept when the
       // bundle checkbox was unchecked, and never showed up in the PDF.
       return `<tr><td class="cb"><input type="checkbox" id="${id}" class="bundle-game-cb" data-bundle="${esc(bundleId)}"></td><td class="g-name"><label for="${id}">${esc(label)}</label></td><td colspan="8" class="muted">—</td></tr>`;
-    }
-    const unavailable = UNAVAILABLE_GAMES.has(game.name);
-    if (unavailable) {
-      return `<tr class="row-unavailable">
-        <td class="cb"><input type="checkbox" id="${id}" class="bundle-game-cb" data-bundle="${esc(bundleId)}" disabled></td>
-        <td class="g-name"><label for="${id}">${esc(label)}</label></td>
-        <td colspan="7" class="unavailable-cell">Unavailable as of the moment</td>
-      </tr>`;
     }
     const cc = CATEGORY_COLORS[game.category] || { bg: "#8C7FA0" };
     const dc = DURATION_COLORS[game.tgtgDuration] || { bg: "#8C7FA0" };
@@ -330,12 +353,12 @@
   }
 
   function renderVariant(variant) {
-    const occasionCards = PKG.OCCASION.map((p) => packageBlock(p, "A", variant) + (p.addon ? packageBlock(p.addon, "A", variant, true) : "")).join("");
-    const categoryCards = PKG.CATEGORY.map((p) => packageBlock(p, "B", variant)).join("");
-    const playerTypeCards = PKG.PLAYER_TYPE.map((p) => packageBlock(p, "C", variant)).join("");
-    const targetedCards = PKG.TARGETED.map((p) => packageBlock(p, "D", variant) + (p.addon ? packageBlock(p.addon, "D", variant, true) : "")).join("");
-    const fandomCards = PKG.FANDOM.map((p) => packageBlock(p, "E", variant)).join("");
-    const mechanicCards = (PKG.MECHANIC || []).map((p) => packageBlock(p, "F", variant)).join("");
+    const occasionCards = visibleBundles(PKG.OCCASION).map((p) => packageBlock(p, "A", variant) + (p.addon ? packageBlock(p.addon, "A", variant, true) : "")).join("");
+    const categoryCards = visibleBundles(PKG.CATEGORY).map((p) => packageBlock(p, "B", variant)).join("");
+    const playerTypeCards = visibleBundles(PKG.PLAYER_TYPE).map((p) => packageBlock(p, "C", variant)).join("");
+    const targetedCards = visibleBundles(PKG.TARGETED).map((p) => packageBlock(p, "D", variant) + (p.addon ? packageBlock(p.addon, "D", variant, true) : "")).join("");
+    const fandomCards = visibleBundles(PKG.FANDOM).map((p) => packageBlock(p, "E", variant)).join("");
+    const mechanicCards = visibleBundles(PKG.MECHANIC).map((p) => packageBlock(p, "F", variant)).join("");
 
     const gm = variant === "corporate"
       ? "every bundle below is run by a Game Master as standard"

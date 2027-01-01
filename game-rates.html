@@ -204,10 +204,6 @@
   table.rate-table td.quote-cell{ color:var(--cream-dim); font-size:0.85rem; }
   table.rate-table td.quote-cell a{ color:var(--yellow); font-weight:800; text-decoration:none; }
   table.rate-table td.quote-cell a:hover{ text-decoration:underline; }
-  table.rate-table tr.row-unavailable td{ opacity:0.55; }
-  table.rate-table tr.row-unavailable:hover td{ background:none; }
-  table.rate-table td.unavailable-cell{ font-weight:700; }
-  .badge.unavailable-badge{ background:var(--muted); color:#FFFFFF; white-space:normal; display:inline-block; margin-top:3px; }
 
   .detail-toggle{
     display:inline-flex; align-items:center; gap:3px; background:none; border:none; cursor:pointer;
@@ -401,7 +397,8 @@
 <script src="board-games-data.js"></script>
 <script>
 // ---------- DATA — shared with index.html via board-games-data.js. ----------
-const RATES = BoardGamesData.BOARD_GAMES;
+// Arce-owned games aren't ours to rent out, so they're left off the page entirely.
+const RATES = BoardGamesData.BOARD_GAMES.filter(g => g.owner !== 'Arce');
 const CAT_COLORS = BoardGamesData.CATEGORY_COLORS;
 const CATEGORIES = Object.keys(CAT_COLORS);
 // Same palette as the quiz's four archetypes (index.html's dieColors) so the two pages read as one system.
@@ -639,9 +636,6 @@ function renderGrid(){
 
     const hasRate = g.d1 > 0 || g.d2 > 0 || g.d3 > 0;
     const isOpen = expandedGames.has(g.name);
-    // Arce-owned games aren't ours to rent out — same rule as individual-rental.html.
-    const unavailable = g.owner === 'Arce';
-    if (unavailable) row.className = 'row-unavailable';
 
     row.innerHTML = `
       <td><span class="badge" style="background:${c.bg};color:${c.fg};">${g.category}</span></td>
@@ -649,14 +643,12 @@ function renderGrid(){
         <button class="detail-toggle" data-name="${g.name.replace(/"/g, '&quot;')}" aria-expanded="${isOpen}">
           <span class="chevron">▾</span> Details
         </button>
-      ` : ''}${unavailable ? `<br><span class="badge unavailable-badge">Unavailable as of the moment</span>` : ''}</td>
+      ` : ''}</td>
       <td class="players">${g.players || '—'}</td>
       <td class="ptype">${g.playerType || '—'}</td>
       <td class="mechanic">${g.primaryMechanic || '—'}</td>
       <td>${g.tgtgDuration ? `<span class="badge duration-${g.tgtgDuration.toLowerCase()}">${g.tgtgDuration}</span>` : '—'}</td>
-      ${unavailable ? `
-        <td class="quote-cell unavailable-cell" colspan="3">Unavailable as of the moment</td>
-      ` : hasRate ? `
+      ${hasRate ? `
         <td class="tnum">${formatPeso(g.d1)}</td>
         <td class="tnum">${formatPeso(g.d2)}</td>
         <td class="tnum">${formatPeso(g.d3)}</td>

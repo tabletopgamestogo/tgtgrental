@@ -246,7 +246,7 @@ const TARGETED = [
     alsoMains: ["Munchkin Harry Potter","King of Tokyo","Unstable Unicorns","Saboteur","Avalon","Spirit Island (optional heavy — island spirits vs invaders)"],
     lights: ["Exploding Kittens","Selfish: Dungeon Edition","Spyfall","Get Bit","Spot It: Harry Potter"],
     alsoLights: ["Coup (+ Reformation)","The Mind","Hanabi","Uno: Show 'Em No Mercy"],
-    avoid: ["Cascadia / Harmonies (too wholesome unless ironic “pastel Halloween”)"],
+    avoid: ["Cascadia (too wholesome unless ironic “pastel Halloween”)"],
     notes: ["GM upsell: Full Table for Horrified teach."],
     kits: [
       { size:"1 Day", main:"Horrified", lights:["Exploding Kittens","Selfish","Spyfall"] },
@@ -337,7 +337,7 @@ const FANDOM = [
   },
   {
     title: "Game of Thrones / Intrigue Night", id:"B4",
-    tags: "Backstab · thrones · long sit — Monopoly: GoT in stock",
+    tags: "Backstab · thrones · long sit",
     mains: ["Monopoly: Game of Thrones Edition","The Resistance: Avalon","Saboteur"],
     alsoMains: ["Mascarade","Munchkin Deluxe","Catan (settle the realm)"],
     lights: ["Coup (+ Reformation)","Spyfall","Love Letter","Cover Your Assets"],

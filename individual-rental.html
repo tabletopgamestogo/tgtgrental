@@ -221,11 +221,6 @@
   table.rate-table td.g-price{ text-align:right; font-weight:800; color:var(--price); white-space:nowrap; font-variant-numeric:tabular-nums; }
   table.rate-table th:nth-child(n+8){ text-align:right; }
   table.rate-table td.quote-cell{ color:var(--muted); font-style:italic; font-size:0.8rem; }
-  tr.row-unavailable td{ opacity:0.55; }
-  tr.row-unavailable:hover td{ background:none; }
-  tr.row-unavailable td.cb input[type="checkbox"]:disabled{ cursor:not-allowed; }
-  .unavailable-badge{ background:var(--muted); color:#FFFFFF; white-space:normal; display:inline-block; margin-top:3px; }
-  td.unavailable-cell{ font-weight:700; }
   .sw{ display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; vertical-align:middle; }
   .empty-state{ text-align:center; color:var(--ink-dim); padding:40px 16px; font-weight:700; }
 
@@ -401,7 +396,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script>
 (function(){
-  const BOARD_GAMES = BoardGamesData.BOARD_GAMES;
+  // Arce-owned games aren't ours to rent out, so they're left off the form entirely.
+  const BOARD_GAMES = BoardGamesData.BOARD_GAMES.filter(g => g.owner !== "Arce");
   const CATEGORY_COLORS = BoardGamesData.CATEGORY_COLORS;
   const CATEGORIES = Object.keys(CATEGORY_COLORS);
 
@@ -608,27 +604,16 @@
   }
 
   // ---------- table ----------
-  // Arce-owned games aren't ours to rent out — shown for browsing but
-  // greyed out, checkbox disabled, with an "Unavailable as of the moment"
-  // badge in place of pricing so it reads as a hard block, not a pricing
-  // gap like "Ask us".
-  function isUnavailable(g){ return g.owner === "Arce"; }
-
   function gameRow(g){
     const id = gameCbId(g);
     const cc = CATEGORY_COLORS[g.category] || { bg: "#8C7FA0" };
-    const unavailable = isUnavailable(g);
     const hasRate = g.d1 > 0 || g.d2 > 0 || g.d3 > 0;
-    const rateCells = unavailable
-      ? `<td colspan="3" class="quote-cell unavailable-cell">Unavailable as of the moment</td>`
-      : hasRate
+    const rateCells = hasRate
       ? `<td class="g-price">${formatPeso(g.d1)}</td><td class="g-price">${formatPeso(g.d2)}</td><td class="g-price">${formatPeso(g.d3)}</td>`
       : `<td colspan="3" class="quote-cell">Ask us for a quote</td>`;
-    const nameCell = unavailable
-      ? `<label for="${id}">${esc(g.name)}</label><br><span class="badge-pill unavailable-badge">Unavailable as of the moment</span>`
-      : `<label for="${id}">${esc(g.name)}</label>`;
-    return `<tr${unavailable ? ' class="row-unavailable"' : ""}>
-      <td class="cb"><input type="checkbox" id="${id}" class="game-cb" data-name="${esc(g.name)}"${unavailable ? " disabled" : (isPicked(g) ? " checked" : "")}></td>
+    const nameCell = `<label for="${id}">${esc(g.name)}</label>`;
+    return `<tr>
+      <td class="cb"><input type="checkbox" id="${id}" class="game-cb" data-name="${esc(g.name)}"${isPicked(g) ? " checked" : ""}></td>
       <td class="g-name">${nameCell}</td>
       <td class="players">${esc(g.players || "—")}</td>
       <td>${swatch(cc.bg)}${esc(g.category)}</td>
