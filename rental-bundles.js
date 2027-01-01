@@ -51,7 +51,7 @@
   const NEUTRAL_BAR = { bg: "#5D4178", fg: "#F7F1E6" };
 
   const CATALOG_BY_NAME = {};
-  BOARD_GAMES.forEach((g) => { CATALOG_BY_NAME[g.name.toLowerCase()] = g; });
+  BOARD_GAMES.forEach((g) => { CATALOG_BY_NAME[g.name.toLowerCase().trim()] = g; });
 
   // ---- alias map: bundle-doc label -> catalog game name ----
   const ALIASES = {
@@ -66,7 +66,7 @@
     "spot it: friends": ["Spot it - Friends"],
     "spot it friends": ["Spot it - Friends"],
     "deep sea": ["Deep Sea underwater"],
-    "wingspan": ["Wingspan "],
+    "wingspan": ["Wingspan"],
     "horrified: universal monsters": ["Horrified : Universal Monsters"],
     "horrified universal monsters": ["Horrified : Universal Monsters"],
     "horrified": ["Horrified : Universal Monsters"],
@@ -160,10 +160,10 @@
   }
   function resolveGame(label) {
     const key = label.toLowerCase().trim();
-    if (ALIASES[key]) return CATALOG_BY_NAME[ALIASES[key][0].toLowerCase()];
+    if (ALIASES[key]) return CATALOG_BY_NAME[ALIASES[key][0].toLowerCase().trim()];
     if (CATALOG_BY_NAME[key]) return CATALOG_BY_NAME[key];
     const stripped = stripAnnotations(label).toLowerCase();
-    if (ALIASES[stripped]) return CATALOG_BY_NAME[ALIASES[stripped][0].toLowerCase()];
+    if (ALIASES[stripped]) return CATALOG_BY_NAME[ALIASES[stripped][0].toLowerCase().trim()];
     if (CATALOG_BY_NAME[stripped]) return CATALOG_BY_NAME[stripped];
     return null;
   }
@@ -189,7 +189,7 @@
       });
     });
     Object.keys(ALIASES).forEach((k) => {
-      if (isUnavailableGame(CATALOG_BY_NAME[ALIASES[k][0].toLowerCase()])) needles.add(stripAnnotations(k));
+      if (isUnavailableGame(CATALOG_BY_NAME[ALIASES[k][0].toLowerCase().trim()])) needles.add(stripAnnotations(k));
     });
     const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return [...needles].map((n) => new RegExp("(^|\\W)" + escapeRe(n) + "(?!\\w)", "i"));
